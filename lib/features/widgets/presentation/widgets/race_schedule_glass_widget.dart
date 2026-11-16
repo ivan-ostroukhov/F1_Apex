@@ -1,6 +1,7 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import '../../../../common/utils/f1_colors.dart';
 import '../../../../common/utils/f1_media.dart';
 import '../../../schedule/domain/models/race_model.dart';
 
@@ -11,6 +12,8 @@ class RaceScheduleGlassWidget extends StatelessWidget {
   final double? height;
   final bool showShadow;
   final double borderRadius;
+  final String style;
+  final String size;
 
   const RaceScheduleGlassWidget({
     super.key,
@@ -20,6 +23,8 @@ class RaceScheduleGlassWidget extends StatelessWidget {
     this.height,
     this.showShadow = true,
     this.borderRadius = 24,
+    this.style = 'carbon',
+    this.size = 'L',
   });
 
   @override
@@ -29,6 +34,9 @@ class RaceScheduleGlassWidget extends StatelessWidget {
     final countryCode = _resolveCountryCode(effectiveRace);
     final trackAsset = F1Media.getTrackAssetPath(effectiveRace.circuitId);
     final nextSession = _findNextSession(effectiveRace);
+    final stageColor = F1Colors.getCircuitColor(
+      effectiveRace.circuitId.isNotEmpty ? effectiveRace.circuitId : effectiveRace.raceName,
+    );
 
     return Container(
       width: width,
@@ -44,7 +52,7 @@ class RaceScheduleGlassWidget extends StatelessWidget {
                   offset: const Offset(0, 16),
                 ),
                 BoxShadow(
-                  color: const Color(0xFFE10600).withValues(alpha: 0.08),
+                  color: stageColor.withValues(alpha: 0.12),
                   blurRadius: 40,
                   spreadRadius: 2,
                   offset: const Offset(0, 10),
@@ -59,9 +67,9 @@ class RaceScheduleGlassWidget extends StatelessWidget {
           child: CustomPaint(
             painter: _GlassStripesPainter(),
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 18),
+              padding: _resolvePadding(),
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(28),
+                borderRadius: BorderRadius.circular(borderRadius),
                 gradient: LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
@@ -77,19 +85,22 @@ class RaceScheduleGlassWidget extends StatelessWidget {
                   width: 1.2,
                 ),
               ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _buildSessionsRow(sessions),
-                  const SizedBox(height: 18),
-                  _buildRaceInfoSection(
-                    race: effectiveRace,
-                    countryCode: countryCode,
-                    trackAsset: trackAsset,
-                    nextSession: nextSession,
-                  ),
-                ],
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  return SizedBox(
+                    width: constraints.maxWidth,
+                    height: constraints.maxHeight,
+                    child: _buildBody(
+                      context,
+                      effectiveRace,
+                      sessions,
+                      countryCode,
+                      trackAsset,
+                      nextSession,
+                      stageColor,
+                    ),
+                  );
+                },
               ),
             ),
           ),
@@ -98,92 +109,419 @@ class RaceScheduleGlassWidget extends StatelessWidget {
     );
   }
 
-  Widget _buildSessionsRow(List<_SessionDisplayItem> sessions) {
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.03),
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: sessions.map((item) {
-          return Expanded(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: Row(
+  EdgeInsets _resolvePadding() {
+    if (size == 'S') {
+      return const EdgeInsets.symmetric(horizontal: 10, vertical: 8);
+    } else if (size == 'M') {
+      return const EdgeInsets.symmetric(horizontal: 12, vertical: 9);
+    }
+    return const EdgeInsets.symmetric(horizontal: 14, vertical: 10);
+  }
+
+  Widget _buildBody(
+    BuildContext context,
+    RaceModel race,
+    List<_SessionDisplayItem> sessions,
+    String countryCode,
+    String trackAsset,
+    RaceSession? nextSession,
+    Color stageColor,
+  ) {
+    if (size == 'S') {
+      if (style == 'classic') {
+        return _buildCompactClassicLayout(race, sessions, stageColor);
+      } else if (style == 'track') {
+        return _buildCompactTrackLayout(race, sessions, trackAsset, stageColor);
+      }
+      return _buildCompactLayout(race, sessions, trackAsset, nextSession, stageColor);
+    }
+    if (style == 'classic') {
+      return _buildClassicLayout(race, sessions, stageColor);
+    } else if (style == 'track') {
+      return _buildTrackLayout(race, sessions, trackAsset, stageColor);
+    }
+    return _buildCarbonLayout(race, sessions, countryCode, trackAsset, nextSession, stageColor);
+  }
+
+  Widget _buildCompactClassicLayout(
+    RaceModel race,
+    List<_SessionDisplayItem> sessions,
+    Color stageColor,
+  ) {
+    final nextDate = sessions.isNotEmpty ? sessions.last.time : (race.date ?? DateTime.now());
+    final raceTimeStr = is24Hour
+        ? DateFormat('d MMM | HH:mm').format(nextDate)
+        : DateFormat('d MMM | hh:mm a').format(nextDate);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        _buildLightsMatrix(stageColor),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              race.locality.isNotEmpty ? race.locality : race.country,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 15,
+                fontWeight: FontWeight.w900,
+                letterSpacing: -0.5,
+              ),
+            ),
+            const SizedBox(height: 1),
+            Text(
+              raceTimeStr,
+              style: TextStyle(
+                color: Colors.white.withValues(alpha: 0.75),
+                fontSize: 10,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+        ),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              'Race',
+              style: TextStyle(
+                color: stageColor,
+                fontSize: 11,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            Text(
+              is24Hour
+                  ? DateFormat('HH:mm').format(nextDate)
+                  : DateFormat('hh:mm a').format(nextDate),
+              style: TextStyle(
+                color: Colors.white.withValues(alpha: 0.7),
+                fontSize: 10,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildCompactTrackLayout(
+    RaceModel race,
+    List<_SessionDisplayItem> sessions,
+    String trackAsset,
+    Color stageColor,
+  ) {
+    final raceDate = sessions.isNotEmpty ? sessions.last.time : (race.date ?? DateTime.now());
+    final dateRange = race.dateRange.isNotEmpty ? race.dateRange : DateFormat('dd - dd MMM').format(raceDate);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Container(
-                    width: 2.5,
-                    height: 38,
-                    margin: const EdgeInsets.only(top: 2, right: 6),
-                    decoration: BoxDecoration(
-                      color: item.isNext
-                          ? const Color(0xFF00D2BE)
-                          : (item.isCompleted ? Colors.white24 : const Color(0xFF2BE080)),
-                      borderRadius: BorderRadius.circular(2),
+                  Text(
+                    race.country.toUpperCase(),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: -0.5,
                     ),
                   ),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          item.shortTitle,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: item.isNext ? Colors.white : Colors.white.withValues(alpha: 0.9),
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 0.3,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          item.dateStr,
-                          maxLines: 1,
-                          style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.55),
-                            fontSize: 10,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                        const SizedBox(height: 1),
-                        Text(
-                          item.timeStr,
-                          maxLines: 1,
-                          style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.8),
-                            fontSize: 10,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
+                  Text(
+                    race.locality.toUpperCase(),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: stageColor,
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.w800,
                     ),
                   ),
                 ],
               ),
             ),
-          );
-        }).toList(),
-      ),
+            Text(
+              race.round.padLeft(2, '0'),
+              style: TextStyle(
+                color: Colors.white.withValues(alpha: 0.35),
+                fontSize: 17,
+                fontWeight: FontWeight.w900,
+                fontStyle: FontStyle.italic,
+              ),
+            ),
+          ],
+        ),
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 2),
+            child: Center(
+              child: Image.asset(
+                trackAsset,
+                fit: BoxFit.contain,
+                color: stageColor.withValues(alpha: 0.95),
+                errorBuilder: (_, __, ___) => const SizedBox(),
+              ),
+            ),
+          ),
+        ),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              dateRange,
+              style: TextStyle(
+                color: Colors.white.withValues(alpha: 0.55),
+                fontSize: 9.5,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            Text(
+              is24Hour
+                  ? DateFormat('HH:mm').format(raceDate)
+                  : DateFormat('hh:mm a').format(raceDate),
+              style: TextStyle(
+                color: Colors.white.withValues(alpha: 0.8),
+                fontSize: 9.5,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+        ),
+      ],
     );
   }
 
-  Widget _buildRaceInfoSection({
+  Widget _buildCompactLayout(
+    RaceModel race,
+    List<_SessionDisplayItem> sessions,
+    String trackAsset,
+    RaceSession? nextSession,
+    Color stageColor,
+  ) {
+    final sessionName = nextSession != null ? nextSession.title : 'Race';
+    final sessionDate = nextSession != null ? nextSession.startTime : (race.date ?? DateTime.now());
+    final dateFormatted = is24Hour
+        ? DateFormat('d MMM | HH:mm').format(sessionDate)
+        : DateFormat('d MMM | hh:mm a').format(sessionDate);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    race.country,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: -0.5,
+                    ),
+                  ),
+                  const SizedBox(height: 1),
+                  Text(
+                    race.locality,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: stageColor,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Text(
+              '${race.round}/',
+              style: TextStyle(
+                color: Colors.white.withValues(alpha: 0.35),
+                fontSize: 18,
+                fontWeight: FontWeight.w900,
+                fontStyle: FontStyle.italic,
+              ),
+            ),
+          ],
+        ),
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 2),
+            child: Center(
+              child: Image.asset(
+                trackAsset,
+                fit: BoxFit.contain,
+                color: stageColor.withValues(alpha: 0.95),
+                errorBuilder: (_, __, ___) => const SizedBox(),
+              ),
+            ),
+          ),
+        ),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              sessionName,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 10.5,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            Text(
+              dateFormatted,
+              style: TextStyle(
+                color: Colors.white.withValues(alpha: 0.7),
+                fontSize: 9.5,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildCarbonLayout(
+    RaceModel race,
+    List<_SessionDisplayItem> sessions,
+    String countryCode,
+    String trackAsset,
+    RaceSession? nextSession,
+    Color stageColor,
+  ) {
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _buildSessionsRow(sessions, stageColor),
+        _buildCarbonBottomSection(
+          race: race,
+          countryCode: countryCode,
+          trackAsset: trackAsset,
+          nextSession: nextSession,
+          stageColor: stageColor,
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSessionsRow(List<_SessionDisplayItem> sessions, Color stageColor) {
+    final displaySessions = size == 'M' ? sessions.take(4).toList() : sessions;
+    return Row(
+      children: displaySessions.asMap().entries.map((entry) {
+        final index = entry.key;
+        final item = entry.value;
+        final isLast = index == displaySessions.length - 1;
+
+        return Expanded(
+          child: Row(
+            children: [
+              Container(
+                width: 2.5,
+                height: size == 'M' ? 22 : 25,
+                decoration: BoxDecoration(
+                  color: item.isNext ? stageColor : stageColor.withValues(alpha: 0.45),
+                  borderRadius: BorderRadius.circular(2),
+                  boxShadow: item.isNext
+                      ? [
+                          BoxShadow(
+                            color: stageColor.withValues(alpha: 0.6),
+                            blurRadius: 5,
+                            spreadRadius: 1,
+                          )
+                        ]
+                      : null,
+                ),
+              ),
+              const SizedBox(width: 4),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      item.shortTitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: size == 'M' ? 10.5 : 11.5,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.2,
+                      ),
+                    ),
+                    const SizedBox(height: 1),
+                    Text(
+                      item.dateStr,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: Colors.white.withValues(alpha: 0.55),
+                        fontSize: size == 'M' ? 8 : 8.5,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    const SizedBox(height: 1),
+                    Text(
+                      item.timeStr,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: Colors.white.withValues(alpha: 0.85),
+                        fontSize: size == 'M' ? 8.5 : 9.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (!isLast) const SizedBox(width: 4),
+            ],
+          ),
+        );
+      }).toList(),
+    );
+  }
+
+  Widget _buildCarbonBottomSection({
     required RaceModel race,
     required String countryCode,
     required String trackAsset,
     required RaceSession? nextSession,
+    required Color stageColor,
   }) {
-    final roundNumber = race.round.padLeft(2, '0');
-    final sessionName = nextSession?.title ?? 'Race';
-    final targetDate = nextSession?.startTime ?? race.date;
-    final dateFormatted = targetDate != null
-        ? DateFormat(is24Hour ? 'dd MMM | HH:mm' : 'dd MMM | hh:mm a').format(targetDate).toUpperCase()
-        : '';
+    final sessionName = nextSession != null ? nextSession.title : 'Race';
+    final sessionDate = nextSession != null ? nextSession.startTime : (race.date ?? DateTime.now());
+    final dateFormatted = is24Hour
+        ? DateFormat('d MMM | HH:mm').format(sessionDate)
+        : DateFormat('d MMM | hh:mm a').format(sessionDate);
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.end,
@@ -195,45 +533,43 @@ class RaceScheduleGlassWidget extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                race.country.isNotEmpty ? race.country : 'United States',
+                race.country,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                   color: Colors.white,
-                  fontSize: 22,
+                  fontSize: size == 'M' ? 16 : 19,
                   fontWeight: FontWeight.w900,
-                  letterSpacing: -0.4,
-                  height: 1.1,
+                  letterSpacing: -0.5,
                 ),
               ),
-              const SizedBox(height: 3),
+              const SizedBox(height: 1),
               Text(
-                race.locality.isNotEmpty ? race.locality : 'Las Vegas',
+                race.locality,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: Color(0xFF00D2BE),
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
+                style: TextStyle(
+                  color: stageColor,
+                  fontSize: size == 'M' ? 10.5 : 12,
+                  fontWeight: FontWeight.w700,
                   letterSpacing: 0.2,
                 ),
               ),
-              const SizedBox(height: 14),
+              SizedBox(height: size == 'M' ? 6 : 8),
               Row(
-                crossAxisAlignment: CrossAxisAlignment.baseline,
-                textBaseline: TextBaseline.alphabetic,
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   Text(
-                    '$roundNumber/',
+                    '${race.round}/',
                     style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.18),
-                      fontSize: 32,
+                      color: Colors.white.withValues(alpha: 0.35),
+                      fontSize: size == 'M' ? 20 : 25,
                       fontWeight: FontWeight.w900,
                       fontStyle: FontStyle.italic,
                       letterSpacing: -1.0,
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 6),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -241,19 +577,23 @@ class RaceScheduleGlassWidget extends StatelessWidget {
                       children: [
                         Text(
                           sessionName,
-                          style: const TextStyle(
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
                             color: Colors.white,
-                            fontSize: 13,
+                            fontSize: size == 'M' ? 10.5 : 12,
                             fontWeight: FontWeight.w800,
                             letterSpacing: 0.4,
                           ),
                         ),
-                        const SizedBox(height: 2),
+                        const SizedBox(height: 1),
                         Text(
                           dateFormatted,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             color: Colors.white.withValues(alpha: 0.65),
-                            fontSize: 10.5,
+                            fontSize: size == 'M' ? 9 : 9.5,
                             fontWeight: FontWeight.w600,
                             letterSpacing: 0.3,
                           ),
@@ -266,11 +606,11 @@ class RaceScheduleGlassWidget extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(width: 12),
+        const SizedBox(width: 8),
         Expanded(
           flex: 5,
           child: SizedBox(
-            height: 84,
+            height: size == 'M' ? 58 : 68,
             child: Stack(
               alignment: Alignment.centerRight,
               children: [
@@ -280,7 +620,7 @@ class RaceScheduleGlassWidget extends StatelessWidget {
                     countryCode,
                     style: TextStyle(
                       color: Colors.white.withValues(alpha: 0.07),
-                      fontSize: 68,
+                      fontSize: size == 'M' ? 44 : 52,
                       fontWeight: FontWeight.w900,
                       letterSpacing: -1.5,
                       fontStyle: FontStyle.italic,
@@ -293,18 +633,335 @@ class RaceScheduleGlassWidget extends StatelessWidget {
                     child: Image.asset(
                       trackAsset,
                       fit: BoxFit.contain,
-                      errorBuilder: (_, __, ___) {
-                        return Image.asset(
-                          'assets/images/tracks/las_vegas.png',
-                          fit: BoxFit.contain,
-                          errorBuilder: (_, __, ___) => const SizedBox(),
-                        );
-                      },
+                      color: stageColor.withValues(alpha: 0.95),
+                      errorBuilder: (_, __, ___) => const SizedBox(),
                     ),
                   ),
                 ),
               ],
             ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildClassicLayout(
+    RaceModel race,
+    List<_SessionDisplayItem> sessions,
+    Color stageColor,
+  ) {
+    final nextDate = sessions.isNotEmpty ? sessions.last.time : (race.date ?? DateTime.now());
+    final raceTimeStr = is24Hour
+        ? DateFormat('d MMM | HH:mm').format(nextDate)
+        : DateFormat('d MMM | hh:mm a').format(nextDate);
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(
+          flex: size == 'M' ? 5 : 5,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              _buildLightsMatrix(stageColor),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    race.locality.isNotEmpty ? race.locality : race.country,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: size == 'M' ? 17 : 19,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: -0.5,
+                    ),
+                  ),
+                  const SizedBox(height: 1),
+                  Text(
+                    raceTimeStr,
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: 0.75),
+                      fontSize: size == 'M' ? 10 : 11,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          flex: size == 'M' ? 6 : 6,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: sessions.take(4).map((s) {
+              return Row(
+                children: [
+                  Icon(
+                    s.shortTitle.contains('Race') ? Icons.flag_rounded : Icons.cloud_outlined,
+                    size: size == 'M' ? 12 : 13,
+                    color: Colors.white70,
+                  ),
+                  const SizedBox(width: 5),
+                  Text(
+                    DateFormat('d').format(s.time),
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: size == 'M' ? 11 : 12,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(width: 3),
+                  Text(
+                    DateFormat('EEE').format(s.time).toUpperCase(),
+                    style: TextStyle(
+                      color: Colors.white54,
+                      fontSize: size == 'M' ? 8.5 : 9.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      s.shortTitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: size == 'M' ? 11 : 12,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    s.timeStr,
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: 0.75),
+                      fontSize: size == 'M' ? 9.5 : 10.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              );
+            }).toList(),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildLightsMatrix(Color stageColor) {
+    final matrixColors = [
+      [const Color(0xFF0070D2), const Color(0xFFE10600), const Color(0xFFE10600), const Color(0xFF0070D2), const Color(0xFFFF8000)],
+      [const Color(0xFF0070D2), const Color(0xFFE10600), const Color(0xFF00D2BE), const Color(0xFF00D2BE), const Color(0xFF00D2BE)],
+      [const Color(0xFFFF8000), const Color(0xFF00D2BE), const Color(0xFFFF8000), Colors.white24, Colors.white24],
+      [Colors.white12, Colors.white12, Colors.white12, Colors.white12, Colors.white12],
+    ];
+
+    final dotSize = size == 'S' ? 7.5 : (size == 'M' ? 9.0 : 10.5);
+    final dotMargin = size == 'S' ? 2.5 : 3.0;
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: matrixColors.map((row) {
+        return Padding(
+          padding: EdgeInsets.symmetric(vertical: size == 'S' ? 1.0 : 1.2),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: row.map((color) {
+              return Container(
+                width: dotSize,
+                height: dotSize,
+                margin: EdgeInsets.only(right: dotMargin),
+                decoration: BoxDecoration(
+                  color: color,
+                  shape: BoxShape.circle,
+                  boxShadow: color != Colors.white12 && color != Colors.white24
+                      ? [
+                          BoxShadow(
+                            color: color.withValues(alpha: 0.6),
+                            blurRadius: 3,
+                            spreadRadius: 0.5,
+                          )
+                        ]
+                      : null,
+                ),
+              );
+            }).toList(),
+          ),
+        );
+      }).toList(),
+    );
+  }
+
+  Widget _buildTrackLayout(
+    RaceModel race,
+    List<_SessionDisplayItem> sessions,
+    String trackAsset,
+    Color stageColor,
+  ) {
+    final raceDate = sessions.isNotEmpty ? sessions.last.time : (race.date ?? DateTime.now());
+    final dateRange = race.dateRange.isNotEmpty ? race.dateRange : DateFormat('dd - dd MMM').format(raceDate);
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(
+          flex: size == 'M' ? 3 : 3,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    race.country.toUpperCase(),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: size == 'M' ? 14 : 16,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: -0.5,
+                    ),
+                  ),
+                  const SizedBox(height: 1),
+                  Text(
+                    race.locality.toUpperCase(),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: stageColor,
+                      fontSize: size == 'M' ? 10 : 11,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    dateRange,
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: 0.55),
+                      fontSize: size == 'M' ? 9.5 : 10,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                children: [
+                  Text(
+                    race.round.padLeft(2, '0'),
+                    style: TextStyle(
+                      color: Colors.white38,
+                      fontSize: size == 'M' ? 20 : 24,
+                      fontWeight: FontWeight.w900,
+                      fontStyle: FontStyle.italic,
+                    ),
+                  ),
+                  const SizedBox(width: 5),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          'Race',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: size == 'M' ? 10 : 11,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        Text(
+                          is24Hour
+                              ? DateFormat('HH:mm').format(raceDate)
+                              : DateFormat('hh:mm a').format(raceDate),
+                          style: TextStyle(
+                            color: Colors.white.withValues(alpha: 0.7),
+                            fontSize: size == 'M' ? 9 : 9.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          flex: size == 'M' ? 3 : 3,
+          child: Center(
+            child: Image.asset(
+              trackAsset,
+              fit: BoxFit.contain,
+              color: stageColor.withValues(alpha: 0.95),
+              errorBuilder: (_, __, ___) => const SizedBox(),
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          flex: size == 'M' ? 5 : 4,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: sessions.take(4).map((s) {
+              return Row(
+                children: [
+                  Text(
+                    DateFormat('dd').format(s.time),
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: size == 'M' ? 10.5 : 11.5,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(width: 3),
+                  Text(
+                    DateFormat('EEE').format(s.time).toUpperCase(),
+                    style: TextStyle(
+                      color: Colors.white54,
+                      fontSize: size == 'M' ? 8.5 : 9.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      s.shortTitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: size == 'M' ? 10.5 : 11.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    s.timeStr,
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: 0.75),
+                      fontSize: size == 'M' ? 9.5 : 10.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              );
+            }).toList(),
           ),
         ),
       ],

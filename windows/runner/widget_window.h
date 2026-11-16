@@ -18,6 +18,10 @@ class WidgetWindow : public Win32Window {
 
   void ApplyRoundedCorners();
 
+  flutter::MethodChannel<flutter::EncodableValue>* GetChannel() const {
+    return widget_channel_.get();
+  }
+
  protected:
   bool OnCreate() override;
   void OnDestroy() override;
@@ -31,5 +35,7 @@ class WidgetWindow : public Win32Window {
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> widget_channel_;
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> legacy_channel_;
 };
+
+void UpdateWidgetWindowConfig(const std::string& size, const std::string& style);
 
 #endif

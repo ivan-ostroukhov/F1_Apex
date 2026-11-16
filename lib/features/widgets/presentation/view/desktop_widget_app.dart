@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import '../../../../common/localization/generated/app_localizations.dart';
 import '../../../../common/network/local_storage_service.dart';
@@ -42,6 +43,8 @@ class _DesktopWidgetHomeState extends State<_DesktopWidgetHome> {
   bool _is24Hour = true;
   bool _isPinned = false;
   bool _isHovered = false;
+  String _style = 'carbon';
+  String _size = 'L';
   Timer? _refreshTimer;
 
   @override
@@ -49,8 +52,26 @@ class _DesktopWidgetHomeState extends State<_DesktopWidgetHome> {
     super.initState();
     _is24Hour = LocalStorageService.getString('is_24_hour') != 'false';
     _isPinned = LocalStorageService.getString('desktop_widget_pinned') == 'true';
+    _style = LocalStorageService.getString('desktop_widget_style') ?? 'carbon';
+    _size = LocalStorageService.getString('desktop_widget_size') ?? 'L';
     _fetchSchedule();
     _refreshTimer = Timer.periodic(const Duration(minutes: 5), (_) => _fetchSchedule());
+
+    const MethodChannel('com.f1app.apex/desktop_widgets').setMethodCallHandler((call) async {
+      if (call.method == 'updateConfig') {
+        final args = call.arguments;
+        if (args is Map) {
+          setState(() {
+            if (args.containsKey('size') && args['size'] != null) {
+              _size = args['size'].toString();
+            }
+            if (args.containsKey('style') && args['style'] != null) {
+              _style = args['style'].toString();
+            }
+          });
+        }
+      }
+    });
   }
 
   @override
@@ -75,6 +96,8 @@ class _DesktopWidgetHomeState extends State<_DesktopWidgetHome> {
 
       if (mounted) {
         setState(() {
+          _style = LocalStorageService.getString('desktop_widget_style') ?? _style;
+          _size = LocalStorageService.getString('desktop_widget_size') ?? _size;
           _race = target ?? races.where((r) => r.round == '21').firstOrNull ?? (races.isNotEmpty ? races.last : null);
         });
       }
@@ -99,12 +122,14 @@ class _DesktopWidgetHomeState extends State<_DesktopWidgetHome> {
                   width: double.infinity,
                   showShadow: false,
                   borderRadius: 24,
+                  style: _style,
+                  size: _size,
                 ),
               ),
               if (_isHovered)
                 Positioned(
-                  top: 10,
-                  right: 14,
+                  top: 6,
+                  right: 8,
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -117,7 +142,7 @@ class _DesktopWidgetHomeState extends State<_DesktopWidgetHome> {
                           LocalStorageService.setString('desktop_widget_pinned', newVal.toString());
                         },
                       ),
-                      const SizedBox(width: 6),
+                      const SizedBox(width: 4),
                       _buildControlButton(
                         icon: Icons.close,
                         color: Colors.white70,
@@ -141,14 +166,14 @@ class _DesktopWidgetHomeState extends State<_DesktopWidgetHome> {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        width: 26,
-        height: 26,
+        width: 22,
+        height: 22,
         decoration: BoxDecoration(
-          color: Colors.black.withValues(alpha: 0.75),
+          color: Colors.black.withValues(alpha: 0.8),
           shape: BoxShape.circle,
-          border: Border.all(color: Colors.white.withValues(alpha: 0.15)),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
         ),
-        child: Icon(icon, size: 14, color: color),
+        child: Icon(icon, size: 12, color: color),
       ),
     );
   }

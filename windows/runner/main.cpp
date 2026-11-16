@@ -57,32 +57,54 @@ void RegisterDesktopWidgetChannel(flutter::FlutterEngine* engine) {
          std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>> result) {
         if (call.method_name() == "createRaceScheduleWidget" ||
             call.method_name() == "createClockWidget") {
-          if (!g_widget_windows.empty()) {
-            HWND existingHwnd = g_widget_windows.front()->GetHandle();
-            if (existingHwnd && IsWindow(existingHwnd)) {
-              SetWindowPos(existingHwnd, HWND_BOTTOM, 0, 0, 0, 0,
-                           SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW | SWP_NOACTIVATE);
-              result->Success(flutter::EncodableValue(true));
-              return;
+          RECT workArea;
+          SystemParametersInfo(SPI_GETWORKAREA, 0, &workArea, 0);
+
+          std::string size = "L";
+          std::string style = "carbon";
+
+          if (call.arguments() && std::holds_alternative<flutter::EncodableMap>(*call.arguments())) {
+            auto argsMap = std::get<flutter::EncodableMap>(*call.arguments());
+            auto itSize = argsMap.find(flutter::EncodableValue("size"));
+            if (itSize != argsMap.end() && std::holds_alternative<std::string>(itSize->second)) {
+              size = std::get<std::string>(itSize->second);
             }
-            CloseAllWidgetWindows();
+            auto itStyle = argsMap.find(flutter::EncodableValue("style"));
+            if (itStyle != argsMap.end() && std::holds_alternative<std::string>(itStyle->second)) {
+              style = std::get<std::string>(itStyle->second);
+            }
+          }
+
+          int widgetWidth = 440;
+          int widgetHeight = 170;
+
+          if (size == "S") {
+            widgetWidth = 240;
+            widgetHeight = 135;
+          } else if (size == "M") {
+            widgetWidth = 350;
+            widgetHeight = 155;
+          } else {
+            widgetWidth = 440;
+            widgetHeight = 170;
+          }
+
+          int originX = workArea.right - widgetWidth - 40;
+          int originY = workArea.top + 50;
+
+          if (!g_widget_windows.empty()) {
+            UpdateWidgetWindowConfig(size, style);
+            result->Success(flutter::EncodableValue(true));
+            return;
           }
 
           flutter::DartProject project(L"data");
           auto widgetWindow = std::make_unique<WidgetWindow>(project, "schedule");
 
-          RECT workArea;
-          SystemParametersInfo(SPI_GETWORKAREA, 0, &workArea, 0);
-
-          int widgetWidth = 540;
-          int widgetHeight = 245;
-          int originX = workArea.right - widgetWidth - 40;
-          int originY = workArea.top + 50;
-
           Win32Window::Point origin(originX, originY);
-          Win32Window::Size size(widgetWidth, widgetHeight);
+          Win32Window::Size wSize(widgetWidth, widgetHeight);
 
-          if (widgetWindow->Create(L"Apex Race Widget", origin, size, true)) {
+          if (widgetWindow->Create(L"Apex Race Widget", origin, wSize, true)) {
             widgetWindow->SetQuitOnClose(false);
             g_widget_windows.push_back(std::move(widgetWindow));
             result->Success(flutter::EncodableValue(true));
