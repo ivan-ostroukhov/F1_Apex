@@ -76,26 +76,23 @@ class TeamUtils {
 
   static DriverStatsData getDefaultDriverStats(String driverId) {
     final lower = driverId.toLowerCase();
-    if (lower.contains('verstappen')) {
-      return const DriverStatsData(pos: '01', pts: '437', wins: 9, podiums: 14, poles: 8, permanentNumber: '1', worldChampionships: 4);
-    }
     if (lower.contains('norris')) {
-      return const DriverStatsData(pos: '02', pts: '374', wins: 4, podiums: 12, poles: 8, permanentNumber: '4', worldChampionships: 0);
+      return const DriverStatsData(pos: '01', pts: '402', wins: 9, podiums: 16, poles: 8, permanentNumber: '4', worldChampionships: 0);
     }
-    if (lower.contains('leclerc')) {
-      return const DriverStatsData(pos: '03', pts: '356', wins: 3, podiums: 12, poles: 3, permanentNumber: '16', worldChampionships: 0);
+    if (lower.contains('verstappen')) {
+      return const DriverStatsData(pos: '02', pts: '304', wins: 4, podiums: 13, poles: 4, permanentNumber: '1', worldChampionships: 4);
     }
     if (lower.contains('piastri')) {
-      return const DriverStatsData(pos: '04', pts: '292', wins: 2, podiums: 8, poles: 1, permanentNumber: '81', worldChampionships: 0);
-    }
-    if (lower.contains('sainz')) {
-      return const DriverStatsData(pos: '05', pts: '290', wins: 2, podiums: 8, poles: 1, permanentNumber: '55', worldChampionships: 0);
+      return const DriverStatsData(pos: '03', pts: '267', wins: 1, podiums: 11, poles: 1, permanentNumber: '81', worldChampionships: 0);
     }
     if (lower.contains('russell')) {
-      return const DriverStatsData(pos: '06', pts: '245', wins: 1, podiums: 4, poles: 2, permanentNumber: '63', worldChampionships: 0);
+      return const DriverStatsData(pos: '04', pts: '264', wins: 3, podiums: 8, poles: 3, permanentNumber: '63', worldChampionships: 0);
+    }
+    if (lower.contains('leclerc')) {
+      return const DriverStatsData(pos: '05', pts: '264', wins: 3, podiums: 9, poles: 3, permanentNumber: '16', worldChampionships: 0);
     }
     if (lower.contains('hamilton')) {
-      return const DriverStatsData(pos: '07', pts: '223', wins: 2, podiums: 5, poles: 0, permanentNumber: '44', worldChampionships: 7);
+      return const DriverStatsData(pos: '06', pts: '250', wins: 1, podiums: 6, poles: 0, permanentNumber: '44', worldChampionships: 7);
     }
     if (lower.contains('perez')) {
       return const DriverStatsData(pos: '08', pts: '152', wins: 0, podiums: 4, poles: 0, permanentNumber: '11', worldChampionships: 0);

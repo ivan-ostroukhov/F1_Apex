@@ -113,6 +113,7 @@ class F1Colors {
     if (lower.contains('haas')) return const Color(0xFFFF2A2A);
     if (lower.contains('audi')) return const Color(0xFFE20613);
     if (lower.contains('cadillac')) return const Color(0xFF9F9F9F);
+    if (lower.contains('sauber')) return const Color(0xFF52E252);
     if (lower.contains('rb') ||
         lower.contains('racing bulls') ||
         lower.contains('vcarb') ||

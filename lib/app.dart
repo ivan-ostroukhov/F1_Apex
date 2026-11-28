@@ -1,11 +1,11 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'common/navigation/app_router.dart';
+import 'app/navigation/app_router.dart';
 import 'common/theme/app_theme.dart';
 import 'common/theme/theme_cubit.dart';
 import 'common/localization/locale_cubit.dart';
-import 'common/startup/app_startup_cubit.dart';
+import 'app/bootstrap/app_startup_cubit.dart';
 import 'features/driver/data/driver_repository.dart';
 import 'features/driver/domain/i_driver_repository.dart';
 import 'features/driver/presentation/bloc/list/driver_list_cubit.dart';
@@ -18,8 +18,7 @@ import 'features/constructor/data/constructor_repository.dart';
 import 'features/constructor/data/data_sources/constructor_remote_data_source.dart';
 import 'features/constructor/domain/constructor_repository.dart';
 
-import 'features/schedule/data/data_sources/schedule_remote_data_source.dart';
-import 'features/schedule/data/schedule_repository.dart';
+import 'features/schedule/data/repositories/schedule_repository.dart';
 import 'features/schedule/domain/schedule_repository.dart';
 
 class F1App extends StatelessWidget {
@@ -46,9 +45,7 @@ class F1App extends StatelessWidget {
         ),
 
         RepositoryProvider<IScheduleRepository>(
-          create: (_) => ScheduleRepository(
-            ScheduleRemoteDataSource(dio),
-          ),
+          create: (_) => ScheduleRepository(dio: dio),
         ),
       ],
       child: MultiBlocProvider(
@@ -60,6 +57,7 @@ class F1App extends StatelessWidget {
             create: (ctx) => AppStartupCubit(
               driverRepo: ctx.read<IDriverRepository>(),
               constructorRepo: ctx.read<IConstructorRepository>(),
+              scheduleRepo: ctx.read<IScheduleRepository>(),
             )..initialize(),
           ),
           BlocProvider(create: (_) => ThemeCubit()),

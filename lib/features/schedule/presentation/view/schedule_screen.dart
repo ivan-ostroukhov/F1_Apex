@@ -5,8 +5,8 @@ import 'package:go_router/go_router.dart';
 import 'package:f1_app/common/localization/generated/app_localizations.dart';
 import '../../../../common/utils/f1_colors.dart';
 import '../../../../common/utils/f1_media.dart';
-import '../../data/repositories/schedule_repository.dart';
 import '../../domain/models/race_model.dart';
+import '../../domain/schedule_repository.dart';
 import '../cubit/schedule_cubit.dart';
 
 class ScheduleScreen extends StatelessWidget {
@@ -15,7 +15,7 @@ class ScheduleScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (context) => ScheduleCubit(ScheduleRepository())..loadSchedule(),
+      create: (context) => ScheduleCubit(context.read<IScheduleRepository>())..loadSchedule(),
       child: const _ScheduleView(),
     );
   }

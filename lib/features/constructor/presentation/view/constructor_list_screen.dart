@@ -279,9 +279,15 @@ class _ConstructorsContent extends StatelessWidget {
     final leaderColor = F1Colors.getTeamColor(leader.name);
     final leaderCarAsset = F1Media.getCarAssetPath(leader.id.isNotEmpty ? leader.id : leader.name);
 
-    return CustomScrollView(
-      physics: const BouncingScrollPhysics(),
-      slivers: [
+    return RefreshIndicator(
+      onRefresh: () async {
+        await context.read<ConstructorListCubit>().loadConstructors(forceRefresh: true);
+      },
+      child: CustomScrollView(
+        physics: const AlwaysScrollableScrollPhysics(
+          parent: BouncingScrollPhysics(),
+        ),
+        slivers: [
         SliverToBoxAdapter(
           child: SizedBox(
             height: 280,
@@ -495,6 +501,7 @@ class _ConstructorsContent extends StatelessWidget {
           child: SizedBox(height: 105),
         ),
       ],
-    );
-  }
+    ),
+  );
+}
 }

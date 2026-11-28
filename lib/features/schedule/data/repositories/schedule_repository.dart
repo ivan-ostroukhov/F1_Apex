@@ -4,8 +4,9 @@ import 'package:dio/dio.dart';
 import '../../../../common/network/dio_client.dart';
 import '../../../../common/network/local_storage_service.dart';
 import '../../domain/models/race_model.dart';
+import '../../domain/schedule_repository.dart';
 
-class ScheduleRepository {
+class ScheduleRepository implements IScheduleRepository {
   final Dio _dio;
 
   ScheduleRepository({Dio? dio}) : _dio = dio ?? DioClient.create();
@@ -43,13 +44,34 @@ class ScheduleRepository {
     return map;
   }
 
+  @override
   Future<List<RaceModel>> getSeasonSchedule() async {
-    final scheduleData = await _fetchWithFallback('/current.json?limit=50');
+    dynamic scheduleData;
+    try {
+      final fetched = await _fetchWithFallback('/current.json?limit=50');
+      if (fetched != null) {
+        scheduleData = fetched;
+        LocalStorageService.setString(
+          'cached_season_schedule_json',
+          jsonEncode(fetched),
+        );
+      }
+    } catch (_) {}
+
+    if (scheduleData == null) {
+      final cached = LocalStorageService.getString('cached_season_schedule_json');
+      if (cached != null && cached.isNotEmpty) {
+        try {
+          scheduleData = jsonDecode(cached);
+        } catch (_) {}
+      }
+    }
+
     final raceListJson =
-        scheduleData['MRData']?['RaceTable']?['Races'] as List<dynamic>? ?? [];
+        scheduleData?['MRData']?['RaceTable']?['Races'] as List<dynamic>? ?? [];
 
     if (raceListJson.isEmpty) {
-      throw Exception('Races list is empty');
+      return const [];
     }
 
     final Map<String, List<PodiumDriver>> podiumMap = {};
@@ -109,6 +131,7 @@ class ScheduleRepository {
     }).toList();
   }
 
+  @override
   Future<List<PodiumDriver>> getPodiumForRound(String round) async {
     final cached = LocalStorageService.getString('podium_$round');
     if (cached != null && cached.isNotEmpty) {

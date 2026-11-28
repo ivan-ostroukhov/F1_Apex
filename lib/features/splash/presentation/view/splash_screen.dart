@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import '../../../../common/startup/app_startup_cubit.dart';
+import '../../../../app/bootstrap/app_startup_cubit.dart';
 import '../../../../common/theme/app_colors.dart';
 
 class SplashScreen extends StatefulWidget {

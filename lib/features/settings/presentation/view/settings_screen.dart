@@ -4,9 +4,9 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../common/localization/generated/app_localizations.dart';
 import '../../../../common/localization/locale_cubit.dart';
-import '../../../../common/network/local_storage_service.dart';
+import '../../../../common/preferences/user_preferences.dart';
 import '../../../../common/theme/theme_cubit.dart';
-import '../../../../common/startup/app_startup_cubit.dart';
+import '../../../../app/bootstrap/app_startup_cubit.dart';
 import '../../../../common/utils/f1_colors.dart';
 import '../../../driver/domain/i_driver_repository.dart';
 import '../../../driver/domain/driver_model.dart';
@@ -42,13 +42,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   void _loadLocalSettings() {
     setState(() {
-      _favDriver1 = LocalStorageService.getString('fav_driver_1') ?? 'verstappen';
-      _favDriver2 = LocalStorageService.getString('fav_driver_2') ?? 'piastri';
-      _favTeam = LocalStorageService.getString('fav_team') ?? 'red_bull';
+      _favDriver1 = UserPreferences.favDriver1;
+      _favDriver2 = UserPreferences.favDriver2;
+      _favTeam = UserPreferences.favTeam;
 
-      _unitSystem = LocalStorageService.getString('unit_system') ?? 'Метрика';
-      _is24Hour = LocalStorageService.getString('is_24_hour') != 'false';
-      _isDetailedResults = LocalStorageService.getString('is_detailed_results') != 'false';
+      _unitSystem = UserPreferences.unitSystem;
+      _is24Hour = UserPreferences.is24Hour;
+      _isDetailedResults = UserPreferences.isDetailedResults;
     });
   }
 
@@ -124,10 +124,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
       setState(() {
         if (driverSlot == 1) {
           _favDriver1 = selectedId;
-          LocalStorageService.setString('fav_driver_1', selectedId);
+          UserPreferences.setFavDriver1(selectedId);
         } else {
           _favDriver2 = selectedId;
-          LocalStorageService.setString('fav_driver_2', selectedId);
+          UserPreferences.setFavDriver2(selectedId);
         }
       });
       if (mounted) {
@@ -150,7 +150,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (selectedId != null && selectedId.isNotEmpty) {
       setState(() {
         _favTeam = selectedId;
-        LocalStorageService.setString('fav_team', selectedId);
+        UserPreferences.setFavTeam(selectedId);
       });
       if (mounted) {
         context.read<AppStartupCubit>().refreshFavorites();
@@ -390,7 +390,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     onTap: () {
                       final newSys = _unitSystem == 'Метрика' ? 'Имперская' : 'Метрика';
                       setState(() => _unitSystem = newSys);
-                      LocalStorageService.setString('unit_system', newSys);
+                      UserPreferences.setUnitSystem(newSys);
                     },
                   ),
                   _buildDivider(theme),
@@ -403,7 +403,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       activeTrackColor: Colors.redAccent,
                       onChanged: (val) {
                         setState(() => _is24Hour = val);
-                        LocalStorageService.setString('is_24_hour', val.toString());
+                        UserPreferences.setIs24Hour(val);
                       },
                     ),
                   ),
@@ -417,7 +417,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       activeTrackColor: Colors.redAccent,
                       onChanged: (val) {
                         setState(() => _isDetailedResults = val);
-                        LocalStorageService.setString('is_detailed_results', val.toString());
+                        UserPreferences.setIsDetailedResults(val);
                       },
                     ),
                   ),

@@ -156,10 +156,52 @@ class ConstructorRepository implements IConstructorRepository {
 
   const ConstructorRepository(this._dataSource);
 
+  String _normalizeConstructorId(String id) {
+    final lower = id.toLowerCase().trim().replaceAll('-', '_');
+    if (lower == 'redbull') return 'red_bull';
+    if (lower == 'astonmartin') return 'aston_martin';
+    if (lower == 'racingbulls' || lower == 'racing_bulls' || lower == 'vcarb') return 'rb';
+    if (lower == 'kick_sauber' || lower == 'sauber') return 'audi';
+    return lower;
+  }
+
   @override
-  Future<List<ConstructorModel>> getConstructors({String? query, String? season}) async {
-    final standings = await _dataSource.getConstructorStandings(season: season);
-    final constructors = standings.toDomainList();
+  Future<List<ConstructorModel>> getConstructors({String? query, String? season, bool forceRefresh = false}) async {
+    final reqSeason = (season == null || season == '2026') ? 'current' : season;
+    final cacheKey = 'constructors_list_$reqSeason';
+    List<ConstructorModel> constructors = [];
+
+    if (!forceRefresh) {
+      final cached = LocalStorageService.getString(cacheKey);
+      if (cached != null && cached.isNotEmpty) {
+        try {
+          final list = (jsonDecode(cached) as List<dynamic>)
+              .map((e) => ConstructorModel.fromJson(e as Map<String, dynamic>))
+              .toList();
+          if (list.isNotEmpty) constructors = list;
+        } catch (_) {}
+      }
+    }
+
+    try {
+      final standings = await _dataSource.getConstructorStandings(season: reqSeason);
+      final liveList = standings.toDomainList();
+      if (liveList.isNotEmpty) {
+        constructors = liveList;
+        LocalStorageService.setString(
+          cacheKey,
+          jsonEncode(liveList.map((c) => c.toJson()).toList()),
+        );
+      }
+    } catch (_) {
+      if (constructors.isEmpty) {
+        constructors = _getFallbackConstructorList();
+      }
+    }
+
+    if (constructors.isEmpty) {
+      constructors = _getFallbackConstructorList();
+    }
 
     if (query == null || query.trim().isEmpty) {
       return constructors;
@@ -173,20 +215,39 @@ class ConstructorRepository implements IConstructorRepository {
         .toList();
   }
 
+  List<ConstructorModel> _getFallbackConstructorList() {
+    return const [
+      ConstructorModel(id: 'mclaren', name: 'McLaren', nationality: 'British', position: 1, points: 666, wins: 12),
+      ConstructorModel(id: 'ferrari', name: 'Ferrari', nationality: 'Italian', position: 2, points: 517, wins: 2),
+      ConstructorModel(id: 'red_bull', name: 'Red Bull', nationality: 'Austrian', position: 3, points: 440, wins: 4),
+      ConstructorModel(id: 'mercedes', name: 'Mercedes', nationality: 'German', position: 4, points: 431, wins: 3),
+      ConstructorModel(id: 'rb', name: 'Racing Bulls', nationality: 'Italian', position: 5, points: 114, wins: 0),
+      ConstructorModel(id: 'alpine', name: 'Alpine', nationality: 'French', position: 6, points: 87, wins: 0),
+      ConstructorModel(id: 'haas', name: 'Haas', nationality: 'American', position: 7, points: 31, wins: 0),
+      ConstructorModel(id: 'audi', name: 'Audi', nationality: 'German', position: 8, points: 28, wins: 0),
+      ConstructorModel(id: 'williams', name: 'Williams', nationality: 'British', position: 9, points: 16, wins: 0),
+      ConstructorModel(id: 'aston_martin', name: 'Aston Martin', nationality: 'British', position: 10, points: 7, wins: 0),
+      ConstructorModel(id: 'cadillac', name: 'Cadillac', nationality: 'American', position: 11, points: 0, wins: 0),
+    ];
+  }
+
   @override
   Future<ConstructorDetailModel> getConstructorDetails(
     String constructorId, {
     String? season,
+    bool forceRefresh = false,
   }) async {
+    final normId = _normalizeConstructorId(constructorId);
     final querySeason = season ?? '2026';
     final isPastSeason = querySeason != '2026' && querySeason != 'current';
-    final cacheKey = 'constructor_detail_${constructorId}_$querySeason';
-    final tsKey = 'constructor_detail_ts_${constructorId}_$querySeason';
+    final cacheKey = 'constructor_detail_${normId}_$querySeason';
+    final tsKey = 'constructor_detail_ts_${normId}_$querySeason';
 
     ConstructorDetailModel? cachedModel;
     var cachedStr = LocalStorageService.getString(cacheKey);
     if (querySeason == '2026' || querySeason == 'current') {
       cachedStr ??= LocalStorageService.getString('constructor_detail_${constructorId}_2026');
+      cachedStr ??= LocalStorageService.getString('constructor_detail_${normId}_2026');
     }
     if (cachedStr != null && cachedStr.isNotEmpty) {
       try {
@@ -195,33 +256,33 @@ class ConstructorRepository implements IConstructorRepository {
         );
         final candidateSeason = candidate.season;
         final matchesSeason = candidateSeason.isEmpty || candidateSeason == querySeason;
-        if (matchesSeason && candidate.points != '0' && candidate.position != '0') {
+        if (matchesSeason && candidate.points != '0' && candidate.points != '860' && candidate.position != '0') {
           cachedModel = candidate;
         }
       } catch (_) {}
     }
 
-    if (isPastSeason && cachedModel != null) {
+    if (!forceRefresh && isPastSeason && cachedModel != null) {
       return cachedModel;
     }
 
-    if (cachedModel != null && cachedModel.points != '0' && cachedModel.position != '0') {
+    if (!forceRefresh && cachedModel != null && cachedModel.points != '0' && cachedModel.points != '860' && cachedModel.position != '0') {
       final tsStr = LocalStorageService.getString(tsKey);
       final ts = int.tryParse(tsStr ?? '') ?? 0;
       final now = DateTime.now().millisecondsSinceEpoch;
-      if (now - ts < const Duration(hours: 2).inMilliseconds) {
+      if (now - ts < const Duration(minutes: 15).inMilliseconds) {
         return cachedModel;
       }
     }
 
     try {
       final seasonResultsFuture = _dataSource.getConstructorSeasonResults(
-        constructorId,
+        normId,
         season: querySeason,
       );
-      final careerDataFuture = _dataSource.getConstructorCareerMilestones(constructorId);
+      final careerDataFuture = _dataSource.getConstructorCareerMilestones(normId);
       final standingFuture = _dataSource.getConstructorStandingForSeason(
-        constructorId,
+        normId,
         season: querySeason,
       );
 
@@ -304,10 +365,11 @@ class ConstructorRepository implements IConstructorRepository {
 
       if (querySeason == '2026' || querySeason == 'current') {
         try {
-          final allTeams = await getConstructors();
+          final allTeams = await getConstructors(season: 'current', forceRefresh: forceRefresh);
           final matched = allTeams.where((c) =>
+              c.id.toLowerCase() == normId ||
               c.id.toLowerCase() == constructorId.toLowerCase() ||
-              c.name.toLowerCase().contains(constructorId.toLowerCase())).firstOrNull;
+              c.name.toLowerCase().contains(normId)).firstOrNull;
           if (matched != null) {
             final idx = allTeams.indexOf(matched);
             position = (idx + 1).toString();
@@ -339,8 +401,10 @@ class ConstructorRepository implements IConstructorRepository {
         drivers: driversMap.values.toList(),
       );
 
-      if (model.points != '0' && model.position != '0') {
+      if (model.points != '0' && model.points != '860' && model.position != '0') {
         LocalStorageService.setString(cacheKey, jsonEncode(model.toJson()));
+        LocalStorageService.setString('constructor_detail_${constructorId}_2026', jsonEncode(model.toJson()));
+        LocalStorageService.setString('constructor_detail_${normId}_2026', jsonEncode(model.toJson()));
         LocalStorageService.setString(tsKey, DateTime.now().millisecondsSinceEpoch.toString());
       }
 

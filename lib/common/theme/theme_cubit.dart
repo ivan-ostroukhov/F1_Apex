@@ -1,14 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import '../network/local_storage_service.dart';
+import '../preferences/user_preferences.dart';
 
 class ThemeCubit extends Cubit<ThemeMode> {
-  static const String _themeKey = 'app_theme_mode';
-
   ThemeCubit() : super(_initialTheme());
 
   static ThemeMode _initialTheme() {
-    final saved = LocalStorageService.getString(_themeKey);
+    final saved = UserPreferences.themeModeName;
     if (saved == 'light') {
       return ThemeMode.light;
     }
@@ -27,7 +25,7 @@ class ThemeCubit extends Cubit<ThemeMode> {
     String val = 'dark';
     if (mode == ThemeMode.light) val = 'light';
     if (mode == ThemeMode.system) val = 'system';
-    LocalStorageService.setString(_themeKey, val);
+    UserPreferences.setThemeModeName(val);
     emit(mode);
   }
 }

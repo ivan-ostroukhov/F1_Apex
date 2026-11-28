@@ -1,11 +1,12 @@
 import 'dart:io';
 import 'dart:ui';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../common/localization/generated/app_localizations.dart';
-import '../../../../common/network/local_storage_service.dart';
-import '../../../schedule/data/repositories/schedule_repository.dart';
+import '../../../../common/preferences/user_preferences.dart';
 import '../../../schedule/domain/models/race_model.dart';
+import '../../../schedule/domain/schedule_repository.dart';
 import '../../services/android_widget_service.dart';
 import '../../services/desktop_widget_service.dart';
 import '../widgets/race_schedule_glass_widget.dart';
@@ -112,13 +113,13 @@ class _WidgetsGalleryScreenState extends State<WidgetsGalleryScreen> {
   @override
   void initState() {
     super.initState();
-    _is24Hour = LocalStorageService.getString('is_24_hour') != 'false';
+    _is24Hour = UserPreferences.is24Hour;
     _loadCurrentRace();
   }
 
   Future<void> _loadCurrentRace() async {
     try {
-      final scheduleRepo = ScheduleRepository();
+      final scheduleRepo = context.read<IScheduleRepository>();
       final races = await scheduleRepo.getSeasonSchedule();
       final now = DateTime.now();
 
@@ -345,8 +346,8 @@ class _WidgetsGalleryScreenState extends State<WidgetsGalleryScreen> {
   }
 
   Future<void> _applyWidget(String style, String size) async {
-    LocalStorageService.setString('desktop_widget_style', style);
-    LocalStorageService.setString('desktop_widget_size', size);
+    UserPreferences.setDesktopWidgetStyle(style);
+    UserPreferences.setDesktopWidgetSize(size);
 
     try {
       if (Platform.isWindows) {
@@ -476,8 +477,8 @@ class _WidgetConfigModalState extends State<_WidgetConfigModal> {
   @override
   void initState() {
     super.initState();
-    final savedStyle = LocalStorageService.getString('desktop_widget_style') ?? 'carbon';
-    final savedSize = LocalStorageService.getString('desktop_widget_size') ?? 'L';
+    final savedStyle = UserPreferences.desktopWidgetStyle;
+    final savedSize = UserPreferences.desktopWidgetSize;
     final idx = _styles.indexWhere((s) => s['id'] == savedStyle);
     if (idx != -1) {
       _selectedStyleIndex = idx;

@@ -1,14 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import '../network/local_storage_service.dart';
+import '../preferences/user_preferences.dart';
 
 class LocaleCubit extends Cubit<Locale> {
-  static const String _localeKey = 'app_locale';
-
   LocaleCubit() : super(_initialLocale());
 
   static Locale _initialLocale() {
-    final saved = LocalStorageService.getString(_localeKey);
+    final saved = UserPreferences.localeCode;
     if (saved == 'en') {
       return const Locale('en');
     }
@@ -22,7 +20,7 @@ class LocaleCubit extends Cubit<Locale> {
 
   void setLocale(String languageCode) {
     final newCode = languageCode == 'en' ? 'en' : 'ru';
-    LocalStorageService.setString(_localeKey, newCode);
+    UserPreferences.setLocaleCode(newCode);
     emit(Locale(newCode));
   }
 }

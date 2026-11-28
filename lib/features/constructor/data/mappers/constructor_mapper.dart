@@ -8,7 +8,7 @@ extension ConstructorStandingDtoMapper on ConstructorStandingDto {
       name: constructor.name,
       nationality: constructor.nationality,
       position: int.tryParse(position) ?? 0,
-      points: int.tryParse(points) ?? 0,
+      points: double.tryParse(points)?.round() ?? (int.tryParse(points) ?? 0),
       wins: int.tryParse(wins) ?? 0,
     );
   }

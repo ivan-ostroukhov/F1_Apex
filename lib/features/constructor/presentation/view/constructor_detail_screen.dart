@@ -35,12 +35,16 @@ class _ConstructorDetailScreenState extends State<ConstructorDetailScreen> {
     _fetchSeasons();
   }
 
-  void _loadData(String season) {
+  void _loadData(String season, {bool forceRefresh = false}) {
     setState(() {
       _selectedSeason = season;
       _detailFuture = context
           .read<IConstructorRepository>()
-          .getConstructorDetails(widget.constructorId, season: season);
+          .getConstructorDetails(
+            widget.constructorId,
+            season: season,
+            forceRefresh: forceRefresh,
+          );
     });
   }
 
@@ -230,9 +234,16 @@ class _ConstructorDetailScreenState extends State<ConstructorDetailScreen> {
               ? detail!.carAssetPath
               : F1Media.getCarAssetPath(widget.constructorId);
 
-          return SingleChildScrollView(
-            physics: const BouncingScrollPhysics(),
-            child: Column(
+          return RefreshIndicator(
+            onRefresh: () async {
+              _loadData(_selectedSeason, forceRefresh: true);
+              await _detailFuture;
+            },
+            child: SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(
+                parent: BouncingScrollPhysics(),
+              ),
+              child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Stack(
@@ -539,8 +550,9 @@ class _ConstructorDetailScreenState extends State<ConstructorDetailScreen> {
                 const SizedBox(height: 40),
               ],
             ),
-          );
-        },
+          ),
+        );
+      },
       ),
     );
   }

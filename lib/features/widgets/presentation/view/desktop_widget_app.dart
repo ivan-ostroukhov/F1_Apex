@@ -3,14 +3,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import '../../../../common/localization/generated/app_localizations.dart';
-import '../../../../common/network/local_storage_service.dart';
-import '../../../schedule/data/repositories/schedule_repository.dart';
+import '../../../../common/preferences/user_preferences.dart';
 import '../../../schedule/domain/models/race_model.dart';
-import '../../services/desktop_widget_channel.dart';
+import '../../../schedule/domain/schedule_repository.dart';
+import '../../services/desktop_widget_service.dart';
 import '../widgets/race_schedule_glass_widget.dart';
 
 class DesktopWidgetApp extends StatelessWidget {
-  const DesktopWidgetApp({super.key});
+  final IScheduleRepository scheduleRepository;
+
+  const DesktopWidgetApp({super.key, required this.scheduleRepository});
 
   @override
   Widget build(BuildContext context) {
@@ -26,13 +28,15 @@ class DesktopWidgetApp extends StatelessWidget {
       theme: ThemeData.dark().copyWith(
         scaffoldBackgroundColor: Colors.transparent,
       ),
-      home: const _DesktopWidgetHome(),
+      home: _DesktopWidgetHome(scheduleRepository: scheduleRepository),
     );
   }
 }
 
 class _DesktopWidgetHome extends StatefulWidget {
-  const _DesktopWidgetHome();
+  final IScheduleRepository scheduleRepository;
+
+  const _DesktopWidgetHome({required this.scheduleRepository});
 
   @override
   State<_DesktopWidgetHome> createState() => _DesktopWidgetHomeState();
@@ -50,10 +54,10 @@ class _DesktopWidgetHomeState extends State<_DesktopWidgetHome> {
   @override
   void initState() {
     super.initState();
-    _is24Hour = LocalStorageService.getString('is_24_hour') != 'false';
-    _isPinned = LocalStorageService.getString('desktop_widget_pinned') == 'true';
-    _style = LocalStorageService.getString('desktop_widget_style') ?? 'carbon';
-    _size = LocalStorageService.getString('desktop_widget_size') ?? 'L';
+    _is24Hour = UserPreferences.is24Hour;
+    _isPinned = UserPreferences.desktopWidgetPinned;
+    _style = UserPreferences.desktopWidgetStyle;
+    _size = UserPreferences.desktopWidgetSize;
     _fetchSchedule();
     _refreshTimer = Timer.periodic(const Duration(minutes: 5), (_) => _fetchSchedule());
 
@@ -82,8 +86,7 @@ class _DesktopWidgetHomeState extends State<_DesktopWidgetHome> {
 
   Future<void> _fetchSchedule() async {
     try {
-      final repo = ScheduleRepository();
-      final races = await repo.getSeasonSchedule();
+      final races = await widget.scheduleRepository.getSeasonSchedule();
       final now = DateTime.now();
 
       RaceModel? target;
@@ -96,8 +99,8 @@ class _DesktopWidgetHomeState extends State<_DesktopWidgetHome> {
 
       if (mounted) {
         setState(() {
-          _style = LocalStorageService.getString('desktop_widget_style') ?? _style;
-          _size = LocalStorageService.getString('desktop_widget_size') ?? _size;
+          _style = UserPreferences.desktopWidgetStyle;
+          _size = UserPreferences.desktopWidgetSize;
           _race = target ?? races.where((r) => r.round == '21').firstOrNull ?? (races.isNotEmpty ? races.last : null);
         });
       }
@@ -112,7 +115,7 @@ class _DesktopWidgetHomeState extends State<_DesktopWidgetHome> {
         onEnter: (_) => setState(() => _isHovered = true),
         onExit: (_) => setState(() => _isHovered = false),
         child: GestureDetector(
-          onPanStart: _isPinned ? null : (_) => DesktopWidgetChannel.startDragging(),
+          onPanStart: _isPinned ? null : (_) => DesktopWidgetService.startDragging(),
           child: Stack(
             children: [
               Positioned.fill(
@@ -139,14 +142,14 @@ class _DesktopWidgetHomeState extends State<_DesktopWidgetHome> {
                         onTap: () {
                           final newVal = !_isPinned;
                           setState(() => _isPinned = newVal);
-                          LocalStorageService.setString('desktop_widget_pinned', newVal.toString());
+                          UserPreferences.setDesktopWidgetPinned(newVal);
                         },
                       ),
                       const SizedBox(width: 4),
                       _buildControlButton(
                         icon: Icons.close,
                         color: Colors.white70,
-                        onTap: () => DesktopWidgetChannel.closeWidget(),
+                        onTap: () => DesktopWidgetService.closeWidget(),
                       ),
                     ],
                   ),

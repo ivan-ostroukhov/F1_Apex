@@ -10,9 +10,9 @@ abstract final class AppTheme {
     dividerColor: const Color(0x1A000000),
     colorScheme: const ColorScheme.light(
       primary: AppColors.racingRed,
-      surface: const Color(0xFFFFFFFF),
-      onSurface: const Color(0xFF121212),
-      surfaceContainerHighest: const Color(0xFFEBEBEF),
+      surface: Color(0xFFFFFFFF),
+      onSurface: Color(0xFF121212),
+      surfaceContainerHighest: Color(0xFFEBEBEF),
     ),
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: const Color(0xFFFFFFFF),

@@ -52,29 +52,25 @@ void main() {
     expect(F1Colors.getTeamColor('toro rosso'), const Color(0xFF6692FF));
     expect(F1Colors.getTeamColor('', 'tsunoda'), const Color(0xFF6692FF));
 
-    // Haas (Gray)
-    expect(F1Colors.getTeamColor('Haas'), const Color(0xFFB6BABD));
-    expect(F1Colors.getTeamColor('haas'), const Color(0xFFB6BABD));
-    expect(F1Colors.getTeamColor('', 'bearman'), const Color(0xFFB6BABD));
+    expect(F1Colors.getTeamColor('Haas'), const Color(0xFFFF2A2A));
+    expect(F1Colors.getTeamColor('haas'), const Color(0xFFFF2A2A));
+    expect(F1Colors.getTeamColor('', 'bearman'), const Color(0xFFFF2B2B));
 
-    // Audi (Red)
     expect(F1Colors.getTeamColor('Audi'), const Color(0xFFE20613));
     expect(F1Colors.getTeamColor('audi'), const Color(0xFFE20613));
     expect(F1Colors.getTeamColor('', 'hulkenberg'), const Color(0xFFE20613));
 
-    // Cadillac (Gold)
-    expect(F1Colors.getTeamColor('Cadillac'), const Color(0xFFE8A838));
-    expect(F1Colors.getTeamColor('cadillac'), const Color(0xFFE8A838));
+    expect(F1Colors.getTeamColor('Cadillac'), const Color(0xFF9F9F9F));
+    expect(F1Colors.getTeamColor('cadillac'), const Color(0xFF9F9F9F));
     expect(F1Colors.getTeamColor('', 'bottas'), const Color(0xFFE8A838));
 
-    // Sauber (Green)
     expect(F1Colors.getTeamColor('Sauber'), const Color(0xFF52E252));
     expect(F1Colors.getTeamColor('kick_sauber'), const Color(0xFF52E252));
   });
 
   test('verify TeamUtils.getDefaultTeamForDriver', () {
-    expect(TeamUtils.getDefaultTeamForDriver('max_verstappen'), 'Red Bull Racing');
-    expect(TeamUtils.getDefaultTeamForDriver('verstappen'), 'Red Bull Racing');
+    expect(TeamUtils.getDefaultTeamForDriver('max_verstappen'), 'Red Bull');
+    expect(TeamUtils.getDefaultTeamForDriver('verstappen'), 'Red Bull');
     expect(TeamUtils.getDefaultTeamForDriver('leclerc'), 'Ferrari');
     expect(TeamUtils.getDefaultTeamForDriver('hamilton'), 'Ferrari');
     expect(TeamUtils.getDefaultTeamForDriver('sainz'), 'Williams');

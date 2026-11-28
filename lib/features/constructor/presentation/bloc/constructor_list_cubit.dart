@@ -13,12 +13,13 @@ class ConstructorListCubit extends Cubit<ConstructorListState> {
 
   ConstructorListCubit(this._repository) : super(const ConstructorListLoading());
 
-  Future<void> loadConstructors({String season = '2026'}) async {
-    _currentSeason = season;
+  Future<void> loadConstructors({String? season, bool forceRefresh = false}) async {
+    if (season != null && season.isNotEmpty) {
+      _currentSeason = season;
+    }
     emit(const ConstructorListLoading());
     try {
-      _allConstructors = await _repository.getConstructors(season: season);
-      emit(ConstructorListLoaded(_allConstructors));
+      _allConstructors = await _repository.getConstructors(season: _currentSeason, forceRefresh: forceRefresh);
       emit(ConstructorListLoaded(_allConstructors));
     } on LoadException {
       emit(const ConstructorListError());

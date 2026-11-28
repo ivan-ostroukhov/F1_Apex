@@ -225,9 +225,15 @@ class _DriversContent extends StatelessWidget {
     final leader = drivers.first;
     final leaderTeamColor = F1Colors.getTeamColor(leader.teamName);
 
-    return CustomScrollView(
-      physics: const BouncingScrollPhysics(),
-      slivers: [
+    return RefreshIndicator(
+      onRefresh: () async {
+        await context.read<DriverListCubit>().loadDrivers(forceRefresh: true);
+      },
+      child: CustomScrollView(
+        physics: const AlwaysScrollableScrollPhysics(
+          parent: BouncingScrollPhysics(),
+        ),
+        slivers: [
         SliverToBoxAdapter(
           child: SizedBox(
             height: 320,
@@ -515,6 +521,7 @@ class _DriversContent extends StatelessWidget {
           child: SizedBox(height: 105),
         ),
       ],
-    );
-  }
+    ),
+  );
+}
 }

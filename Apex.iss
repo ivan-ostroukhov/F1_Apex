@@ -26,5 +26,13 @@ Source: "{#BuildDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs c
 Name: "{autoprograms}\Apex"; Filename: "{app}\{#MyAppExeName}"
 Name: "{autodesktop}\Apex"; Filename: "{app}\{#MyAppExeName}"
 
+
+[Files]
+Source: "{#BuildDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+
+Source: "installer_dependencies\vc_redist.x64.exe"; DestDir: "{tmp}"; Flags: deleteafterinstall
+
 [Run]
+Filename: "{tmp}\VC_redist.x64.exe"; Parameters: "/install /quiet /norestart"; StatusMsg: "Установка Microsoft Visual C++ Runtime..."; Flags: waituntilterminated
 Filename: "{app}\{#MyAppExeName}"; Description: "Запустить Apex"; Flags: postinstall nowait skipifsilent
+

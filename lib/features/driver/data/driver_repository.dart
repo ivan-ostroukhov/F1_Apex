@@ -14,21 +14,34 @@ class DriverRepository implements IDriverRepository {
 
   const DriverRepository(this._dataSource);
 
+  String _normalizeDriverId(String id) {
+    final lower = id.toLowerCase().trim();
+    if (lower == 'verstappen') return 'max_verstappen';
+    if (lower == 'lindblad') return 'arvid_lindblad';
+    return lower;
+  }
+
   @override
-  Future<List<DriverModel>> getDrivers({String? query, String? season}) async {
+  Future<List<DriverModel>> getDrivers({
+    String? query,
+    String? season,
+    bool forceRefresh = false,
+  }) async {
     final reqSeason = (season == null || season == '2026') ? 'current' : season;
     final cacheKey = 'driver_standings_$reqSeason';
 
     List<DriverModel> drivers = [];
 
-    final cached = LocalStorageService.getString(cacheKey);
-    if (cached != null && cached.isNotEmpty) {
-      try {
-        final list = (jsonDecode(cached) as List<dynamic>)
-            .map((e) => DriverModel.fromJson(e as Map<String, dynamic>))
-            .toList();
-        if (list.isNotEmpty) drivers = list;
-      } catch (_) {}
+    if (!forceRefresh) {
+      final cached = LocalStorageService.getString(cacheKey);
+      if (cached != null && cached.isNotEmpty) {
+        try {
+          final list = (jsonDecode(cached) as List<dynamic>)
+              .map((e) => DriverModel.fromJson(e as Map<String, dynamic>))
+              .toList();
+          if (list.isNotEmpty) drivers = list;
+        } catch (_) {}
+      }
     }
 
     try {
@@ -64,36 +77,37 @@ class DriverRepository implements IDriverRepository {
 
   List<DriverModel> _getFallbackDriverList() {
     return const [
-      DriverModel(id: 'verstappen', name: 'Max Verstappen', permanentNumber: 1, teamName: 'Red Bull', points: 437, teammateId: 'lawson', imageUrl: ''),
-      DriverModel(id: 'norris', name: 'Lando Norris', permanentNumber: 4, teamName: 'McLaren', points: 374, teammateId: 'piastri', imageUrl: ''),
-      DriverModel(id: 'leclerc', name: 'Charles Leclerc', permanentNumber: 16, teamName: 'Ferrari', points: 356, teammateId: 'hamilton', imageUrl: ''),
-      DriverModel(id: 'piastri', name: 'Oscar Piastri', permanentNumber: 81, teamName: 'McLaren', points: 292, teammateId: 'norris', imageUrl: ''),
-      DriverModel(id: 'sainz', name: 'Carlos Sainz', permanentNumber: 55, teamName: 'Williams', points: 290, teammateId: 'albon', imageUrl: ''),
-      DriverModel(id: 'russell', name: 'George Russell', permanentNumber: 63, teamName: 'Mercedes', points: 245, teammateId: 'antonelli', imageUrl: ''),
-      DriverModel(id: 'hamilton', name: 'Lewis Hamilton', permanentNumber: 44, teamName: 'Ferrari', points: 223, teammateId: 'leclerc', imageUrl: ''),
-      DriverModel(id: 'hadjar', name: 'Isack Hadjar', permanentNumber: 6, teamName: 'Red Bull', points: 180, teammateId: 'verstappen', imageUrl: ''),
-      DriverModel(id: 'lawson', name: 'Liam Lawson', permanentNumber: 30, teamName: 'Racing Bulls', points: 150, teammateId: 'tsunoda', imageUrl: ''),
-      DriverModel(id: 'gasly', name: 'Pierre Gasly', permanentNumber: 10, teamName: 'Alpine', points: 120, teammateId: 'colapinto', imageUrl: ''),
-      DriverModel(id: 'lindblad', name: 'Arvid Lindblad', permanentNumber: 41, teamName: 'Racing Bulls', points: 100, teammateId: 'tsunoda', imageUrl: ''),
-      DriverModel(id: 'colapinto', name: 'Franco Colapinto', permanentNumber: 43, teamName: 'Alpine', points: 80, teammateId: 'gasly', imageUrl: ''),
-      DriverModel(id: 'bearman', name: 'Oliver Bearman', permanentNumber: 38, teamName: 'Haas', points: 60, teammateId: 'ocon', imageUrl: ''),
-      DriverModel(id: 'hulkenberg', name: 'Nico Hülkenberg', permanentNumber: 27, teamName: 'Audi', points: 40, teammateId: 'bortoleto', imageUrl: ''),
-      DriverModel(id: 'albon', name: 'Alexander Albon', permanentNumber: 23, teamName: 'Williams', points: 35, teammateId: 'sainz', imageUrl: ''),
-      DriverModel(id: 'tsunoda', name: 'Yuki Tsunoda', permanentNumber: 22, teamName: 'Racing Bulls', points: 30, teammateId: 'lawson', imageUrl: ''),
-      DriverModel(id: 'stroll', name: 'Lance Stroll', permanentNumber: 18, teamName: 'Aston Martin', points: 24, teammateId: 'alonso', imageUrl: ''),
-      DriverModel(id: 'alonso', name: 'Fernando Alonso', permanentNumber: 14, teamName: 'Aston Martin', points: 20, teammateId: 'stroll', imageUrl: ''),
-      DriverModel(id: 'ocon', name: 'Esteban Ocon', permanentNumber: 31, teamName: 'Haas', points: 15, teammateId: 'bearman', imageUrl: ''),
-      DriverModel(id: 'bortoleto', name: 'Gabriel Bortoleto', permanentNumber: 5, teamName: 'Audi', points: 10, teammateId: 'hulkenberg', imageUrl: ''),
-      DriverModel(id: 'antonelli', name: 'Andrea Kimi Antonelli', permanentNumber: 12, teamName: 'Mercedes', points: 8, teammateId: 'russell', imageUrl: ''),
+      DriverModel(id: 'norris', name: 'Lando Norris', permanentNumber: 4, teamName: 'McLaren', points: 402, teammateId: 'piastri', imageUrl: ''),
+      DriverModel(id: 'max_verstappen', name: 'Max Verstappen', permanentNumber: 1, teamName: 'Red Bull', points: 304, teammateId: 'hadjar', imageUrl: ''),
+      DriverModel(id: 'piastri', name: 'Oscar Piastri', permanentNumber: 81, teamName: 'McLaren', points: 267, teammateId: 'norris', imageUrl: ''),
+      DriverModel(id: 'russell', name: 'George Russell', permanentNumber: 63, teamName: 'Mercedes', points: 264, teammateId: 'antonelli', imageUrl: ''),
+      DriverModel(id: 'leclerc', name: 'Charles Leclerc', permanentNumber: 16, teamName: 'Ferrari', points: 264, teammateId: 'hamilton', imageUrl: ''),
+      DriverModel(id: 'hamilton', name: 'Lewis Hamilton', permanentNumber: 44, teamName: 'Ferrari', points: 250, teammateId: 'leclerc', imageUrl: ''),
+      DriverModel(id: 'sainz', name: 'Carlos Sainz', permanentNumber: 55, teamName: 'Williams', points: 167, teammateId: 'albon', imageUrl: ''),
+      DriverModel(id: 'hadjar', name: 'Isack Hadjar', permanentNumber: 6, teamName: 'Red Bull', points: 122, teammateId: 'max_verstappen', imageUrl: ''),
+      DriverModel(id: 'lawson', name: 'Liam Lawson', permanentNumber: 30, teamName: 'Racing Bulls', points: 89, teammateId: 'tsunoda', imageUrl: ''),
+      DriverModel(id: 'gasly', name: 'Pierre Gasly', permanentNumber: 10, teamName: 'Alpine', points: 52, teammateId: 'colapinto', imageUrl: ''),
+      DriverModel(id: 'arvid_lindblad', name: 'Arvid Lindblad', permanentNumber: 41, teamName: 'Racing Bulls', points: 38, teammateId: 'tsunoda', imageUrl: ''),
+      DriverModel(id: 'colapinto', name: 'Franco Colapinto', permanentNumber: 43, teamName: 'Alpine', points: 35, teammateId: 'gasly', imageUrl: ''),
+      DriverModel(id: 'bearman', name: 'Oliver Bearman', permanentNumber: 38, teamName: 'Haas', points: 23, teammateId: 'ocon', imageUrl: ''),
+      DriverModel(id: 'hulkenberg', name: 'Nico Hülkenberg', permanentNumber: 27, teamName: 'Audi', points: 14, teammateId: 'bortoleto', imageUrl: ''),
+      DriverModel(id: 'bortoleto', name: 'Gabriel Bortoleto', permanentNumber: 5, teamName: 'Audi', points: 14, teammateId: 'hulkenberg', imageUrl: ''),
+      DriverModel(id: 'albon', name: 'Alexander Albon', permanentNumber: 23, teamName: 'Williams', points: 11, teammateId: 'sainz', imageUrl: ''),
+      DriverModel(id: 'tsunoda', name: 'Yuki Tsunoda', permanentNumber: 22, teamName: 'Racing Bulls', points: 7, teammateId: 'lawson', imageUrl: ''),
+      DriverModel(id: 'ocon', name: 'Esteban Ocon', permanentNumber: 31, teamName: 'Haas', points: 7, teammateId: 'bearman', imageUrl: ''),
+      DriverModel(id: 'alonso', name: 'Fernando Alonso', permanentNumber: 14, teamName: 'Aston Martin', points: 5, teammateId: 'stroll', imageUrl: ''),
+      DriverModel(id: 'stroll', name: 'Lance Stroll', permanentNumber: 18, teamName: 'Aston Martin', points: 1, teammateId: 'alonso', imageUrl: ''),
+      DriverModel(id: 'antonelli', name: 'Andrea Kimi Antonelli', permanentNumber: 12, teamName: 'Mercedes', points: 1, teammateId: 'russell', imageUrl: ''),
     ];
   }
 
   @override
   Future<DriverModel?> getDriverById(String id, {String season = 'current'}) async {
+    final normId = _normalizeDriverId(id);
     final results = await Future.wait([
       _dataSource.getDriverStandings(season: season),
       _dataSource
-          .getDriverById(id, season: season)
+          .getDriverById(normId, season: season)
           .then<DriverStandingDto?>((val) => val)
           .catchError((_) => null),
     ]);
@@ -102,14 +116,14 @@ class DriverRepository implements IDriverRepository {
     final specificDto = results[1] as DriverStandingDto?;
 
     final domainList = standings.toDomainList();
-    final fromList = domainList.where((d) => d.id == id).firstOrNull;
+    final fromList = domainList.where((d) => d.id == normId || d.id == id).firstOrNull;
 
     if (fromList != null) {
       return fromList;
     }
 
     if (specificDto != null) {
-      return specificDto.toDomain(teammateId: id);
+      return specificDto.toDomain(teammateId: normId);
     }
 
     throw const NotFoundLoadException();
@@ -117,7 +131,8 @@ class DriverRepository implements IDriverRepository {
 
   @override
   Future<List<String>> getDriverSeasons(String driverId) async {
-    final cacheKey = 'driver_seasons_$driverId';
+    final normId = _normalizeDriverId(driverId);
+    final cacheKey = 'driver_seasons_$normId';
     final cached = LocalStorageService.getString(cacheKey);
     if (cached != null && cached.isNotEmpty) {
       try {
@@ -127,7 +142,7 @@ class DriverRepository implements IDriverRepository {
     }
 
     try {
-      final seasons = await _dataSource.getDriverSeasons(driverId);
+      final seasons = await _dataSource.getDriverSeasons(normId);
       if (seasons.isNotEmpty) {
         LocalStorageService.setString(cacheKey, jsonEncode(seasons));
         return seasons;
@@ -141,15 +156,18 @@ class DriverRepository implements IDriverRepository {
   Future<DriverDetailModel> getDriverDetails(
     String driverId, {
     String season = '2026',
+    bool forceRefresh = false,
   }) async {
+    final normId = _normalizeDriverId(driverId);
     final isCareer = season == 'career';
     final querySeason = isCareer ? 'current' : season;
     final isPastSeason = season != '2026' && season != 'current' && !isCareer;
-    final cacheKey = 'driver_detail_${driverId}_$season';
-    final tsKey = 'driver_detail_ts_${driverId}_$season';
+    final cacheKey = 'driver_detail_${normId}_$season';
+    final tsKey = 'driver_detail_ts_${normId}_$season';
 
     DriverDetailModel? cachedModel;
-    final cachedStr = LocalStorageService.getString(cacheKey);
+    var cachedStr = LocalStorageService.getString(cacheKey);
+    cachedStr ??= LocalStorageService.getString('driver_detail_${driverId}_$season');
     if (cachedStr != null && cachedStr.isNotEmpty) {
       try {
         cachedModel = DriverDetailModel.fromJson(
@@ -158,25 +176,29 @@ class DriverRepository implements IDriverRepository {
       } catch (_) {}
     }
 
-    if (isPastSeason && cachedModel != null) {
+    if (!forceRefresh && isPastSeason && cachedModel != null) {
       return cachedModel;
     }
 
-    if (cachedModel != null &&
+    if (!forceRefresh &&
+        cachedModel != null &&
         cachedModel.points != '0' &&
         cachedModel.position != '0' &&
         cachedModel.position != '21' &&
         cachedModel.roundPoints.whereType<int>().any((p) => p > 0)) {
-      final tsStr = LocalStorageService.getString(tsKey);
-      final ts = int.tryParse(tsStr ?? '') ?? 0;
-      final now = DateTime.now().millisecondsSinceEpoch;
-      if (now - ts < const Duration(hours: 2).inMilliseconds) {
-        return cachedModel;
+      final isCurrentSeason = (season == '2026' || season == 'current');
+      if (!isCurrentSeason || cachedModel.roundPoints.length >= 21) {
+        final tsStr = LocalStorageService.getString(tsKey);
+        final ts = int.tryParse(tsStr ?? '') ?? 0;
+        final now = DateTime.now().millisecondsSinceEpoch;
+        if (now - ts < const Duration(minutes: 15).inMilliseconds) {
+          return cachedModel;
+        }
       }
     }
 
     try {
-      final milestoneKey = 'driver_milestones_$driverId';
+      final milestoneKey = 'driver_milestones_$normId';
       final cachedMilestonesStr = LocalStorageService.getString(milestoneKey);
       Map<String, dynamic>? milestones;
       if (cachedMilestonesStr != null && cachedMilestonesStr.isNotEmpty) {
@@ -185,14 +207,14 @@ class DriverRepository implements IDriverRepository {
         } catch (_) {}
       }
 
-      final seasonDataFuture = _dataSource.getDriverSeasonResults(driverId, season: querySeason);
+      final seasonDataFuture = _dataSource.getDriverSeasonResults(normId, season: querySeason);
       final careerDataFuture = (milestones != null)
           ? Future.value(<String, dynamic>{})
-          : _dataSource.getDriverCareerMilestones(driverId);
+          : _dataSource.getDriverCareerMilestones(normId);
       final standingFuture = isCareer
           ? Future.value(null)
           : _dataSource
-              .getDriverById(driverId, season: querySeason)
+              .getDriverById(normId, season: querySeason)
               .then<DriverStandingDto?>((val) => val)
               .catchError((_) => null);
 
@@ -211,7 +233,7 @@ class DriverRepository implements IDriverRepository {
 
       if (raceList.isEmpty && (querySeason == '2026' || querySeason == 'current')) {
         try {
-          final fallbackData = await _dataSource.getDriverSeasonResults(driverId, season: '2024');
+          final fallbackData = await _dataSource.getDriverSeasonResults(normId, season: '2024');
           final fallbackRaces = fallbackData['MRData']?['RaceTable']?['Races'] as List<dynamic>? ?? [];
           if (fallbackRaces.isNotEmpty) {
             seasonData = fallbackData;
@@ -224,7 +246,6 @@ class DriverRepository implements IDriverRepository {
       int podiums = 0;
       int poles = 0;
       int dnfs = 0;
-      final List<int?> roundPoints = [];
 
       String code = milestones?['code'] as String? ?? '';
       String permanentNumber = milestones?['permanentNumber'] as String? ?? '';
@@ -236,7 +257,15 @@ class DriverRepository implements IDriverRepository {
       String position = seasonStanding?.position ?? (isCareer ? '—' : '0');
       String pointsStr = seasonStanding?.points ?? (isCareer ? '—' : '0');
 
+      int maxRound = raceList.fold<int>(0, (prev, r) {
+        final rnd = int.tryParse(r['round'] as String? ?? '') ?? 0;
+        return rnd > prev ? rnd : prev;
+      });
+      if (season == '2024' && maxRound < 24) maxRound = 24;
+      final List<int?> roundPoints = List.filled(maxRound, null);
+
       for (final race in raceList) {
+        final roundNum = int.tryParse(race['round'] as String? ?? '') ?? 0;
         final resultsList = race['Results'] as List<dynamic>? ?? [];
         if (resultsList.isEmpty) continue;
         final res = resultsList.first as Map<String, dynamic>;
@@ -260,7 +289,9 @@ class DriverRepository implements IDriverRepository {
         final pts = (double.tryParse(res['points'] as String? ?? '') ?? 0).round();
         final status = res['status'] as String? ?? '';
 
-        roundPoints.add(pts);
+        if (roundNum > 0 && roundNum <= roundPoints.length) {
+          roundPoints[roundNum - 1] = pts;
+        }
 
         if (pos == 1) wins++;
         if (pos >= 1 && pos <= 3) podiums++;
@@ -272,8 +303,10 @@ class DriverRepository implements IDriverRepository {
 
       if (season == '2026' || season == 'current') {
         try {
-          final allDrivers = await getDrivers(season: 'current');
-          final matched = allDrivers.where((d) => d.id.toLowerCase() == driverId.toLowerCase()).firstOrNull;
+          final allDrivers = await getDrivers(season: 'current', forceRefresh: forceRefresh);
+          final matched = allDrivers.where((d) =>
+              d.id.toLowerCase() == normId ||
+              d.id.toLowerCase() == driverId.toLowerCase()).firstOrNull;
           if (matched != null) {
             final idx = allDrivers.indexOf(matched);
             position = (idx + 1).toString();
@@ -284,11 +317,13 @@ class DriverRepository implements IDriverRepository {
       }
 
       if ((pointsStr == '0' || pointsStr == '—') && roundPoints.isNotEmpty) {
-        final sum = roundPoints.fold<int>(0, (a, b) => a + (b ?? 0));
+        final sum = roundPoints.whereType<int>().fold<int>(0, (a, b) => a + b);
         if (sum > 0) pointsStr = sum.toString();
       }
 
-      final teamName = TeamUtils.cleanTeamName(rawTeamName, driverId);
+      final teamName = isPastSeason
+          ? TeamUtils.cleanTeamName(rawTeamName)
+          : TeamUtils.cleanTeamName(rawTeamName, driverId);
 
       String firstRaceStr = milestones?['firstRace'] as String? ?? '';
       String firstWinStr = milestones?['firstWin'] as String? ?? '';
