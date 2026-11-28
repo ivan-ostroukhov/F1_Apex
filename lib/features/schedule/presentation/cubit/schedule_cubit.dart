@@ -1,6 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../domain/models/race_model.dart';
-import '../../data/repositories/schedule_repository.dart';
+import '../../domain/schedule_repository.dart';
 
 abstract class ScheduleState {}
 
@@ -24,7 +24,7 @@ class ScheduleError extends ScheduleState {
 }
 
 class ScheduleCubit extends Cubit<ScheduleState> {
-  final ScheduleRepository _repository;
+  final IScheduleRepository _repository;
 
   ScheduleCubit(this._repository) : super(ScheduleLoading());
 

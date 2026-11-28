@@ -39,12 +39,13 @@ class _DriverDetailScreenState extends State<DriverDetailScreen> {
     _fetchSeasons();
   }
 
-  void _loadData(String season) {
+  void _loadData(String season, {bool forceRefresh = false}) {
     setState(() {
       _selectedSeason = season;
       _detailFuture = context.read<IDriverRepository>().getDriverDetails(
         widget.driverId,
         season: season,
+        forceRefresh: forceRefresh,
       );
     });
   }
@@ -362,9 +363,16 @@ class _DriverDetailScreenState extends State<DriverDetailScreen> {
               ? l10n.sinceDebut(debutYear.isNotEmpty ? debutYear : 'Debut')
               : l10n.seasonPrefix(_selectedSeason);
 
-          return SingleChildScrollView(
-            physics: const BouncingScrollPhysics(),
-            child: Column(
+          return RefreshIndicator(
+            onRefresh: () async {
+              _loadData(_selectedSeason, forceRefresh: true);
+              await _detailFuture;
+            },
+            child: SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(
+                parent: BouncingScrollPhysics(),
+              ),
+              child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Stack(
@@ -626,8 +634,9 @@ class _DriverDetailScreenState extends State<DriverDetailScreen> {
                 const SizedBox(height: 40),
               ],
             ),
-          );
-        },
+          ),
+        );
+      },
       ),
     );
   }

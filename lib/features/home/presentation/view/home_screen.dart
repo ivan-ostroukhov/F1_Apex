@@ -16,19 +16,19 @@ import '../../../../common/utils/team_utils.dart';
 import '../../../../common/widgets/turns_icon.dart';
 import '../../../../common/widgets/animated_digit_text.dart';
 import '../../../../common/network/local_storage_service.dart';
+import '../../../../common/preferences/user_preferences.dart';
 import 'package:f1_app/common/localization/generated/app_localizations.dart';
 import '../../../driver/domain/i_driver_repository.dart';
 import '../../../driver/domain/driver_detail_model.dart';
 import '../../../constructor/domain/constructor_repository.dart';
 import '../../../constructor/domain/constructor_detail_model.dart';
-import '../../../schedule/data/repositories/schedule_repository.dart';
+import '../../../schedule/domain/schedule_repository.dart';
 import '../../../schedule/domain/models/race_model.dart';
 import '../../../schedule/domain/models/circuit_stats.dart';
 import '../../../driver/presentation/widgets/driver_hero_image.dart';
 import '../../data/home_repository.dart';
 import '../../domain/home_news_model.dart';
-import '../../../../common/startup/app_startup_cubit.dart';
-import '../../../../common/localization/locale_cubit.dart';
+import '../../../../app/bootstrap/app_startup_cubit.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -58,21 +58,21 @@ class _HomeScreenState extends State<HomeScreen> {
   int get _completedRacesCount {
     if (_seasonSchedule.isNotEmpty) {
       final count = _seasonSchedule.where((r) => r.isCompleted).length;
-      return count > 0 ? count : 18;
+      return count > 0 ? count : 21;
     }
-    return 18;
+    return 21;
   }
 
   int get _totalRacesCount {
     if (_seasonSchedule.isNotEmpty) {
       return _seasonSchedule.length;
     }
-    return 24;
+    return 23;
   }
 
   double get _seasonProgressPercent => _totalRacesCount > 0
       ? (_completedRacesCount / _totalRacesCount).clamp(0.0, 1.0)
-      : 0.75;
+      : 0.91;
 
   int get _percentValue => (_seasonProgressPercent * 100).round();
 
@@ -115,7 +115,6 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _populateFromStartup(AppStartupState data) {
-    final isEn = context.read<LocaleCubit>().state.languageCode == 'en';
     setState(() {
       _favDriver1 = data.favDriver1;
       _favDriver2 = data.favDriver2;
@@ -137,7 +136,6 @@ class _HomeScreenState extends State<HomeScreen> {
         _seasonSchedule = data.seasonSchedule;
         _nextRace = data.nextRace;
       }
-      _news = isEn ? data.newsEn : data.newsRu;
     });
   }
 
@@ -187,10 +185,10 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  Future<void> _loadFavoritesAndData() async {
-    final d1 = LocalStorageService.getString('fav_driver_1') ?? 'verstappen';
-    final d2 = LocalStorageService.getString('fav_driver_2') ?? 'piastri';
-    final tm = LocalStorageService.getString('fav_team') ?? 'red_bull';
+  Future<void> _loadFavoritesAndData({bool forceRefresh = false}) async {
+    final d1 = UserPreferences.favDriver1;
+    final d2 = UserPreferences.favDriver2;
+    final tm = UserPreferences.favTeam;
 
     setState(() {
       _favDriver1 = d1;
@@ -201,12 +199,12 @@ class _HomeScreenState extends State<HomeScreen> {
     try {
       final driverRepo = context.read<IDriverRepository>();
       final teamRepo = context.read<IConstructorRepository>();
-      final scheduleRepo = ScheduleRepository();
+      final scheduleRepo = context.read<IScheduleRepository>();
 
       final results = await Future.wait([
-        driverRepo.getDriverDetails(d1).catchError((_) => _fallbackDriverDetail(d1)),
-        driverRepo.getDriverDetails(d2).catchError((_) => _fallbackDriverDetail(d2)),
-        teamRepo.getConstructorDetails(tm).catchError((_) => _fallbackTeamDetail(tm)),
+        driverRepo.getDriverDetails(d1, forceRefresh: forceRefresh).catchError((_) => _fallbackDriverDetail(d1)),
+        driverRepo.getDriverDetails(d2, forceRefresh: forceRefresh).catchError((_) => _fallbackDriverDetail(d2)),
+        teamRepo.getConstructorDetails(tm, forceRefresh: forceRefresh).catchError((_) => _fallbackTeamDetail(tm)),
       ]);
 
       List<RaceModel> schedule = [];
@@ -326,11 +324,11 @@ class _HomeScreenState extends State<HomeScreen> {
       constructorsTitles: 0,
       driversTitles: 0,
       baseLocation: 'Base',
-      position: '01',
-      points: '200',
-      wins: 2,
-      podiums: 5,
-      poles: 2,
+      position: '03',
+      points: '440',
+      wins: 4,
+      podiums: 14,
+      poles: 8,
       dnfs: 0,
       season: '2026',
       carAssetPath: F1Media.getCarAssetPath(id),
@@ -436,13 +434,13 @@ class _HomeScreenState extends State<HomeScreen> {
         }
 
         return _buildRaceSlide(
-          circuitId: 'rodriguez',
-          bgText: 'mexico',
-          locality: 'Mexico City',
-          dateRange: l10n.mexicoDateRange,
-          sessionTitle: l10n.mexicoSessionTitle,
-          sessionDate: l10n.mexicoSessionDate,
-          sessionTime: '00:30 - 01:30',
+          circuitId: 'losail',
+          bgText: 'qatar',
+          locality: 'Qatar',
+          dateRange: '27 - 29 нояб.',
+          sessionTitle: 'Race',
+          sessionDate: '29 нояб.',
+          sessionTime: '19:00 - 21:00',
         );
     }
   }
@@ -459,7 +457,8 @@ class _HomeScreenState extends State<HomeScreen> {
         onRefresh: () async {
           await Future.wait([
             _loadNews(),
-            _loadFavoritesAndData(),
+            _loadFavoritesAndData(forceRefresh: true),
+            context.read<AppStartupCubit>().reloadAll(forceRefresh: true),
           ]);
         },
         child: CustomScrollView(
@@ -511,7 +510,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       child: InkWell(
                         onTap: () async {
                           await context.push('/settings');
-                          _loadFavoritesAndData();
+                          _loadFavoritesAndData(forceRefresh: true);
                         },
                         customBorder: const CircleBorder(),
                         child: Container(
@@ -601,9 +600,9 @@ class _HomeScreenState extends State<HomeScreen> {
                                       letterSpacing: -1.0,
                                     ),
                                   ),
-                                  TextSpan(
+                                  const TextSpan(
                                     text: '%',
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 16,
                                       fontWeight: FontWeight.bold,
                                       color: Colors.white,
@@ -1688,7 +1687,7 @@ class _GaugePainter extends CustomPainter {
     if (percent > 0) {
       final arcRect = Rect.fromCircle(center: center, radius: arcRadius);
       final progressSweep = totalSweep * percent;
-      final capRadius = strokeWidth / 2;
+      const capRadius = strokeWidth / 2;
 
       final startCapCenter = Offset(
         center.dx + arcRadius * math.cos(startAngle),

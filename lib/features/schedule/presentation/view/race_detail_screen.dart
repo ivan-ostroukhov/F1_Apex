@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../common/localization/generated/app_localizations.dart';
 import '../../../../common/utils/f1_colors.dart';
 import '../../../../common/utils/f1_media.dart';
 import '../../../../common/widgets/turns_icon.dart';
-import '../../data/repositories/schedule_repository.dart';
 import '../../domain/models/circuit_stats.dart';
 import '../../domain/models/race_model.dart';
+import '../../domain/schedule_repository.dart';
 
 class RaceDetailScreen extends StatefulWidget {
   final RaceModel race;
@@ -35,7 +36,7 @@ class _RaceDetailScreenState extends State<RaceDetailScreen> {
 
   Future<void> _fetchPodium() async {
     try {
-      final repository = ScheduleRepository();
+      final repository = context.read<IScheduleRepository>();
       final podium = await repository.getPodiumForRound(widget.race.round);
       if (mounted && podium.isNotEmpty) {
         setState(() {
